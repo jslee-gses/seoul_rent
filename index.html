@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>서울시 평균 전세가 조회 | 서울전세 인사이트</title>
+    <meta name="description" content="2026년 서울시 행정동(법정동) 및 주택유형별 평균 전세가 실거래 데이터 조회 서비스">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;800&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PapaParse for parsing CSV efficiently -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.min.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="navbar">
+        <div class="container navbar-container">
+            <div class="logo">
+                <div class="logo-icon">🏠</div>
+                <div class="logo-text">
+                    <span class="brand-title">서울전세<span class="highlight">인사이트</span></span>
+                    <span class="brand-sub">2026 실거래가 데이터 기반</span>
+                </div>
+            </div>
+            <div class="header-tag">
+                <span class="dot"></span> 실시간 데이터 로드
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="container main-content">
+        <!-- Hero Title Section -->
+        <section class="hero-section">
+            <div class="badge">SEOUL RENT INSIGHT</div>
+            <h1>서울시 동별 · 주택유형별<br><span class="orange-text">평균 전세가</span> 한눈에 확인하기</h1>
+            <p class="hero-desc">궁금한 행정동과 주택유형을 선택하여 2026년 서울시 실거래 전세 시세를 간편하게 비교해보세요.</p>
+        </section>
+
+        <!-- Filter Card Section -->
+        <section class="filter-card">
+            <div class="filter-header">
+                <h2>🔎 조건 선택</h2>
+                <span class="filter-hint">원하는 지역과 주택유형을 선택해 주세요</span>
+            </div>
+            
+            <div class="filter-grid">
+                <!-- 1. 자치구 선택 -->
+                <div class="form-group">
+                    <label for="district-select">자치구 (구)</label>
+                    <div class="select-wrapper">
+                        <select id="district-select" class="form-select">
+                            <option value="">-- 자치구 선택 --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 2. 행정동/법정동 선택 -->
+                <div class="form-group">
+                    <label for="dong-select">행정동 / 법정동</label>
+                    <div class="select-wrapper">
+                        <select id="dong-select" class="form-select" disabled>
+                            <option value="">-- 자치구를 먼저 선택해 주세요 --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 3. 주택유형 선택 -->
+                <div class="form-group">
+                    <label for="building-select">주택유형</label>
+                    <div class="select-wrapper">
+                        <select id="building-select" class="form-select" disabled>
+                            <option value="">-- 동을 먼저 선택해 주세요 --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Result Dashboard Section -->
+        <section id="result-section" class="result-section hidden">
+            <!-- Selected Title Header -->
+            <div class="result-header">
+                <div class="location-badge">
+                    <span id="res-cgg">강남구</span> · <span id="res-stdg">대치동</span>
+                </div>
+                <h2 id="res-title">대치동 <span id="res-bldg" class="orange-text">아파트</span> 평균 전세가</h2>
+            </div>
+
+            <!-- Metric Cards Grid -->
+            <div class="metrics-grid">
+                <!-- Main KPI Card -->
+                <div class="metric-card primary-kpi">
+                    <div class="metric-label">평균 전세가</div>
+                    <div class="metric-value-main">
+                        <span id="res-avg-eok" class="eok-val">0.0억</span>
+                        <span id="res-avg-man" class="man-val">(00,000 만원)</span>
+                    </div>
+                    <div class="metric-sub">
+                        <span class="icon">📊</span> 총 <strong id="res-count">0</strong>건 실거래 기준
+                    </div>
+                </div>
+
+                <!-- Median KPI Card -->
+                <div class="metric-card">
+                    <div class="metric-label">중앙 전세가 (중위값)</div>
+                    <div class="metric-value" id="res-median">0.0억 원</div>
+                    <div class="metric-sub">실거래 중 중간값</div>
+                </div>
+
+                <!-- Price Range Card -->
+                <div class="metric-card">
+                    <div class="metric-label">최저 ~ 최고 거래 범위</div>
+                    <div class="metric-value range-value">
+                        <span id="res-min">0억</span> ~ <span id="res-max">0억</span>
+                    </div>
+                    <div class="metric-sub">최저/최고 실거래가</div>
+                </div>
+
+                <!-- Avg Area Card -->
+                <div class="metric-card">
+                    <div class="metric-label">평균 전용면적</div>
+                    <div class="metric-value" id="res-area">0.0 ㎡</div>
+                    <div class="metric-sub">약 <span id="res-pyung">0</span>평 기준</div>
+                </div>
+            </div>
+
+            <!-- Comparison Charts & Details Section -->
+            <div class="analysis-grid">
+                <!-- Chart Container -->
+                <div class="analysis-card chart-card">
+                    <h3>🏢 동내 주택유형별 평균 전세가 비교</h3>
+                    <p class="card-subtitle"><span id="chart-location-name">대치동</span>의 모든 주택유형 시세를 비교합니다.</p>
+                    <div class="chart-container">
+                        <canvas id="typeComparisonChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Comparison Summary List -->
+                <div class="analysis-card details-card">
+                    <h3>📋 해당 지역 주택유형별 상세</h3>
+                    <div class="type-list" id="type-list-container">
+                        <!-- Dynamic items -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Initial Placeholder State -->
+        <section id="placeholder-section" class="placeholder-section">
+            <div class="placeholder-icon">📍</div>
+            <h3>행정동과 주택유형을 선택하세요</h3>
+            <p>상단 조건 선택 박스에서 관심 자치구, 동, 주택유형을 고르시면 평균 전세가 정보를 바로 알려드립니다.</p>
+        </section>
+
+        <!-- District Top 10 Summary Section -->
+        <section class="summary-section">
+            <div class="summary-header">
+                <h2>📊 서울시 주요 자치구별 아파트 평균 전세가 현황</h2>
+                <p>2026년 전체 실거래 기준 상위/하위 자치구 비교</p>
+            </div>
+            <div id="district-overview-grid" class="overview-grid">
+                <!-- Dynamic cards -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-container">
+            <p>© 2026 서울전세 인사이트 · Data Source: 서울 열린데이터 광장 (서울시 부동산 전월세가 정보)</p>
+            <p class="footer-note">본 서비스는 공개 실거래가 데이터 기반의 참고용 시세 정보를 제공합니다.</p>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
